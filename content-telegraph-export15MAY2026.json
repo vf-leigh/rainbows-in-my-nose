@@ -1,0 +1,730 @@
+{
+  "exportFormatVersion": 1,
+  "exportedAt": "2026-05-15T17:35:47.616Z",
+  "workflow": {
+    "name": "Content Telegraph",
+    "eventName": "content.telegraph"
+  },
+  "dsl": {
+    "nodes": {
+      "0": {
+        "nodeClass": "Entrypoint",
+        "id": "0",
+        "config": {}
+      },
+      "condition_0": {
+        "nodeClass": "Condition",
+        "id": "condition_0",
+        "config": {}
+      },
+      "condition_1": {
+        "nodeClass": "Condition",
+        "id": "condition_1",
+        "config": {}
+      },
+      "condition_2": {
+        "nodeClass": "Condition",
+        "id": "condition_2",
+        "config": {}
+      },
+      "condition_3": {
+        "nodeClass": "Condition",
+        "id": "condition_3",
+        "config": {}
+      },
+      "takeaction_1": {
+        "nodeClass": "TakeAction",
+        "id": "takeaction_1",
+        "config": {
+          "target": {
+            "value": {
+              "direction": "incoming",
+              "use_target": false,
+              "entity_schema": "",
+              "relation_schema": ""
+            },
+            "dataClass": "GraphTarget"
+          },
+          "actions": {
+            "value": [
+              {
+                "slug": "reject_content"
+              }
+            ],
+            "dataClass": "Action[]"
+          },
+          "actionTags": {
+            "value": [],
+            "dataClass": "Tag[]"
+          }
+        }
+      },
+      "takeaction_2": {
+        "nodeClass": "TakeAction",
+        "id": "takeaction_2",
+        "config": {
+          "target": {
+            "value": {
+              "direction": "incoming",
+              "use_target": false,
+              "entity_schema": "",
+              "relation_schema": ""
+            },
+            "dataClass": "GraphTarget"
+          },
+          "actions": {
+            "value": [
+              {
+                "slug": "reject_content"
+              }
+            ],
+            "dataClass": "Action[]"
+          },
+          "actionTags": {
+            "value": [],
+            "dataClass": "Tag[]"
+          }
+        }
+      },
+      "takeaction_7": {
+        "nodeClass": "TakeAction",
+        "id": "takeaction_7",
+        "config": {
+          "target": {
+            "value": {
+              "direction": "incoming",
+              "use_target": false,
+              "entity_schema": "",
+              "relation_schema": ""
+            },
+            "dataClass": "GraphTarget"
+          },
+          "actions": {
+            "value": [
+              {
+                "slug": "approve-content"
+              }
+            ],
+            "dataClass": "Action[]"
+          },
+          "actionTags": {
+            "value": [],
+            "dataClass": "Tag[]"
+          }
+        }
+      },
+      "agentregistry_0": {
+        "nodeClass": "AgentRegistry",
+        "id": "agentregistry_0",
+        "config": {
+          "agentUser": {
+            "value": {
+              "groups": [],
+              "externalId": "e5008bad-02b0-4fac-bade-d3162bdfab02"
+            },
+            "dataClass": "User"
+          },
+          "outputFields": {
+            "value": "[]",
+            "dataClass": "String"
+          },
+          "agentCondition": {
+            "value": "Evaluates The Telegraph community moderation policies",
+            "dataClass": "String"
+          },
+          "agentUserAvatarUrl": {
+            "value": "",
+            "dataClass": "String"
+          }
+        }
+      },
+      "createdecision_1": {
+        "nodeClass": "CreateDecision",
+        "id": "createdecision_1",
+        "config": {
+          "target": {
+            "value": {
+              "direction": "incoming",
+              "use_target": false,
+              "entity_schema": "",
+              "relation_schema": ""
+            },
+            "dataClass": "GraphTarget"
+          },
+          "policies": {
+            "value": [
+              {
+                "externalId": "21305e93-d669-416a-a35e-66e5e95f32b3"
+              }
+            ],
+            "dataClass": "Policy[]"
+          },
+          "policyTags": {
+            "value": [],
+            "dataClass": "Tag[]"
+          }
+        }
+      },
+      "createdecision_5": {
+        "nodeClass": "CreateDecision",
+        "id": "createdecision_5",
+        "config": {
+          "target": {
+            "value": {
+              "direction": "incoming",
+              "use_target": false,
+              "entity_schema": "",
+              "relation_schema": ""
+            },
+            "dataClass": "GraphTarget"
+          },
+          "policies": {
+            "value": [
+              {
+                "nodeId": "agentregistry_0",
+                "dataClass": "ref",
+                "outputKey": "high_predictions[].policy"
+              }
+            ],
+            "dataClass": "Policy[]"
+          },
+          "policyTags": {
+            "value": [],
+            "dataClass": "Tag[]"
+          }
+        }
+      },
+      "createdecision_8": {
+        "nodeClass": "CreateDecision",
+        "id": "createdecision_8",
+        "config": {
+          "target": {
+            "value": {
+              "direction": "incoming",
+              "use_target": false,
+              "entity_schema": "",
+              "relation_schema": ""
+            },
+            "dataClass": "GraphTarget"
+          },
+          "policies": {
+            "value": [
+              {
+                "externalId": "8c4146a8-5029-44ed-b5b7-a95b6f344485"
+              }
+            ],
+            "dataClass": "Policy[]"
+          },
+          "policyTags": {
+            "value": [],
+            "dataClass": "Tag[]"
+          }
+        }
+      },
+      "checkcontentbank_0": {
+        "nodeClass": "CheckContentBank",
+        "id": "checkcontentbank_0",
+        "config": {
+          "content": {
+            "value": [
+              {
+                "nodeId": "0",
+                "dataClass": "ref",
+                "outputKey": "entity.attributes.content_text"
+              }
+            ],
+            "dataClass": "String[]"
+          },
+          "content_banks": {
+            "value": [
+              {
+                "slug": "telegraph_banned_word_list"
+              }
+            ],
+            "dataClass": "ContentBank[]"
+          }
+        }
+      },
+      "placeholder_90ea7a26-319d-4750-b449-2e5fb776b88d": {
+        "nodeClass": "Placeholder",
+        "id": "placeholder_90ea7a26-319d-4750-b449-2e5fb776b88d",
+        "config": {}
+      },
+      "takeaction_5-99db03e3-f1dd-4db0-8e71-151c590384ba": {
+        "nodeClass": "TakeAction",
+        "id": "takeaction_5-99db03e3-f1dd-4db0-8e71-151c590384ba",
+        "config": {
+          "target": {
+            "value": {
+              "direction": "incoming",
+              "use_target": false,
+              "entity_schema": "",
+              "relation_schema": ""
+            },
+            "dataClass": "GraphTarget"
+          },
+          "actions": {
+            "value": [
+              {
+                "slug": "send-to-console"
+              }
+            ],
+            "dataClass": "Action[]"
+          },
+          "actionTags": {
+            "value": [],
+            "dataClass": "Tag[]"
+          }
+        }
+      },
+      "takeaction_6-d931199e-7a93-4383-a70e-328af1187bd3": {
+        "nodeClass": "TakeAction",
+        "id": "takeaction_6-d931199e-7a93-4383-a70e-328af1187bd3",
+        "config": {
+          "target": {
+            "value": {
+              "direction": "incoming",
+              "use_target": false,
+              "entity_schema": "",
+              "relation_schema": ""
+            },
+            "dataClass": "GraphTarget"
+          },
+          "actions": {
+            "value": [
+              {
+                "slug": "approve-content"
+              }
+            ],
+            "dataClass": "Action[]"
+          },
+          "actionTags": {
+            "value": [],
+            "dataClass": "Tag[]"
+          }
+        }
+      },
+      "createdecision_6-acac585c-d5e6-444c-a057-11b35a2aa31a": {
+        "nodeClass": "CreateDecision",
+        "id": "createdecision_6-acac585c-d5e6-444c-a057-11b35a2aa31a",
+        "config": {
+          "target": {
+            "value": {
+              "direction": "incoming",
+              "use_target": false,
+              "entity_schema": "",
+              "relation_schema": ""
+            },
+            "dataClass": "GraphTarget"
+          },
+          "policies": {
+            "value": [
+              {
+                "nodeId": "agentregistry_0",
+                "dataClass": "ref",
+                "outputKey": "medium_predictions[].policy"
+              }
+            ],
+            "dataClass": "Policy[]"
+          },
+          "policyTags": {
+            "value": [],
+            "dataClass": "Tag[]"
+          }
+        }
+      },
+      "createdecision_7-e142a25a-37a7-40bf-8573-d6d4d04f09b7": {
+        "nodeClass": "CreateDecision",
+        "id": "createdecision_7-e142a25a-37a7-40bf-8573-d6d4d04f09b7",
+        "config": {
+          "target": {
+            "value": {
+              "direction": "incoming",
+              "use_target": false,
+              "entity_schema": "",
+              "relation_schema": ""
+            },
+            "dataClass": "GraphTarget"
+          },
+          "policies": {
+            "value": [
+              {
+                "nodeId": "agentregistry_0",
+                "dataClass": "ref",
+                "outputKey": "low_predictions[].policy"
+              }
+            ],
+            "dataClass": "Policy[]"
+          },
+          "policyTags": {
+            "value": [],
+            "dataClass": "Tag[]"
+          }
+        }
+      }
+    },
+    "edges": {
+      "0": [
+        {
+          "id": "0-placeholder_0-e0f3bd70-7c40-401f-812f-2be8ebb988b3",
+          "toNodeId": "checkcontentbank_0",
+          "conditions": {
+            "conditions": [
+              {
+                "op": "EQUALS",
+                "left": {
+                  "nodeId": "0",
+                  "dataClass": "ref",
+                  "outputKey": "entity.schema"
+                },
+                "right": {
+                  "value": {
+                    "slug": "content"
+                  },
+                  "dataClass": "EntitySchema"
+                },
+                "dataClass": "EntitySchema",
+                "conditionClass": "_EntitySchema__EQUALS"
+              }
+            ],
+            "evaluationMode": "ALL_OF"
+          }
+        },
+        {
+          "id": "edge-0-createdecision_0",
+          "toNodeId": "placeholder_90ea7a26-319d-4750-b449-2e5fb776b88d",
+          "conditions": {
+            "conditions": [],
+            "evaluationMode": "ALL_OF"
+          }
+        }
+      ],
+      "condition_0": [
+        {
+          "id": "condition_0-placeholder_968-3948e507-6167-4a03-92fa-d5cd8fa72907",
+          "toNodeId": "createdecision_1",
+          "conditions": {
+            "conditions": [
+              {
+                "op": "IS_NOT_EMPTY",
+                "left": {
+                  "nodeId": "checkcontentbank_0",
+                  "dataClass": "ref",
+                  "outputKey": "content_bank_matches"
+                },
+                "right": {
+                  "value": true,
+                  "dataClass": "Boolean"
+                },
+                "dataClass": "ContentBankMatch[]",
+                "conditionClass": "_ContentBankMatch_LIST__IS_NOT_EMPTY"
+              }
+            ],
+            "evaluationMode": "ALL_OF"
+          }
+        },
+        {
+          "id": "edge-condition_0-agentregistry_0",
+          "toNodeId": "agentregistry_0",
+          "conditions": {
+            "conditions": [],
+            "evaluationMode": "ALL_OF"
+          }
+        }
+      ],
+      "condition_1": [
+        {
+          "id": "edge-condition_1-createdecision_5",
+          "toNodeId": "createdecision_5",
+          "conditions": {
+            "conditions": [
+              {
+                "op": "CONTAINS_ANY",
+                "left": {
+                  "nodeId": "agentregistry_0",
+                  "dataClass": "ref",
+                  "outputKey": "high_predictions[].policy.is_violating"
+                },
+                "right": {
+                  "value": [
+                    true
+                  ],
+                  "dataClass": "Boolean[]"
+                },
+                "dataClass": "Boolean[]",
+                "conditionClass": "_Boolean_LIST__CONTAINS_ANY"
+              }
+            ],
+            "evaluationMode": "ANY_OF"
+          }
+        },
+        {
+          "id": "condition_1-placeholder_1-654b6208-d9bc-4bc8-9a78-3c1c0406b822",
+          "toNodeId": "condition_2",
+          "conditions": {
+            "conditions": [],
+            "evaluationMode": "ALL_OF"
+          }
+        }
+      ],
+      "condition_2": [
+        {
+          "id": "edge-condition_2-createdecision_5",
+          "toNodeId": "createdecision_6-acac585c-d5e6-444c-a057-11b35a2aa31a",
+          "conditions": {
+            "conditions": [
+              {
+                "op": "CONTAINS_ANY",
+                "left": {
+                  "nodeId": "agentregistry_0",
+                  "dataClass": "ref",
+                  "outputKey": "medium_predictions[].policy.is_violating"
+                },
+                "right": {
+                  "value": [
+                    true
+                  ],
+                  "dataClass": "Boolean[]"
+                },
+                "dataClass": "Boolean[]",
+                "conditionClass": "_Boolean_LIST__CONTAINS_ANY"
+              }
+            ],
+            "evaluationMode": "ANY_OF"
+          }
+        },
+        {
+          "id": "condition_2-placeholder_1-6ed5313b-48e3-44d8-9f59-a81297fe2719",
+          "toNodeId": "condition_3",
+          "conditions": {
+            "conditions": [],
+            "evaluationMode": "ALL_OF"
+          }
+        }
+      ],
+      "condition_3": [
+        {
+          "id": "condition_3-placeholder_91-d356cdc9-f100-4a6f-a0ab-12312b71efa2",
+          "toNodeId": "createdecision_7-e142a25a-37a7-40bf-8573-d6d4d04f09b7",
+          "conditions": {
+            "conditions": [
+              {
+                "op": "CONTAINS_ANY",
+                "left": {
+                  "nodeId": "agentregistry_0",
+                  "dataClass": "ref",
+                  "outputKey": "low_predictions[].policy.is_violating"
+                },
+                "right": {
+                  "value": true,
+                  "dataClass": "Boolean"
+                },
+                "dataClass": "Boolean[]",
+                "conditionClass": "_Boolean_LIST__CONTAINS_ANY"
+              }
+            ],
+            "evaluationMode": "ALL_OF"
+          }
+        },
+        {
+          "id": "condition_3-placeholder_92-d9049825-b7c5-4e1f-87f7-e80d3030f748",
+          "toNodeId": "createdecision_8",
+          "conditions": {
+            "conditions": [],
+            "evaluationMode": "ALL_OF"
+          }
+        }
+      ],
+      "agentregistry_0": [
+        {
+          "id": "agentregistry_0-condition_1-e5ebd63d-65b2-4134-a9c6-1b149f55615a",
+          "toNodeId": "condition_1"
+        }
+      ],
+      "createdecision_1": [
+        {
+          "id": "createdecision_1-takeaction_2-d7099567-290a-4b5f-b3a9-95c12030392d",
+          "toNodeId": "takeaction_2"
+        }
+      ],
+      "createdecision_5": [
+        {
+          "id": "createdecision_5-takeaction_1-3df1f9b8-d47d-4d4e-a8f9-eb09e437e281",
+          "toNodeId": "takeaction_1"
+        }
+      ],
+      "createdecision_8": [
+        {
+          "id": "createdecision_8-takeaction_7-ec6c605f-885f-4b5a-bde6-9111efa9157b",
+          "toNodeId": "takeaction_7"
+        }
+      ],
+      "checkcontentbank_0": [
+        {
+          "id": "checkcontentbank_0-condition_0-8faa826f-4732-4b24-a95e-3bd395bf1613",
+          "toNodeId": "condition_0"
+        }
+      ],
+      "createdecision_6-acac585c-d5e6-444c-a057-11b35a2aa31a": [
+        {
+          "id": "createdecision_6-acac585c-d5e6-444c-a057-11b35a2aa31a-takeaction_5-99db03e3-f1dd-4db0-8e71-151c590384ba-1b52e8e4-aadb-4d77-a985-4a6c3cff89df",
+          "toNodeId": "takeaction_5-99db03e3-f1dd-4db0-8e71-151c590384ba"
+        }
+      ],
+      "createdecision_7-e142a25a-37a7-40bf-8573-d6d4d04f09b7": [
+        {
+          "id": "createdecision_7-e142a25a-37a7-40bf-8573-d6d4d04f09b7-takeaction_6-d931199e-7a93-4383-a70e-328af1187bd3-8428f633-af7d-4b19-afce-216d792b71a1",
+          "toNodeId": "takeaction_6-d931199e-7a93-4383-a70e-328af1187bd3"
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "nodes": {
+      "0": {
+        "x": 512,
+        "y": 96,
+        "name": "Content Telegraph"
+      },
+      "condition_0": {
+        "x": 608,
+        "y": 576,
+        "name": "Check if Content Bank Matches Any"
+      },
+      "condition_1": {
+        "x": 448,
+        "y": 1040,
+        "name": "Check High Policy Violations Present"
+      },
+      "condition_2": {
+        "x": 608,
+        "y": 1296,
+        "name": "Check for Medium Violating Policy Data"
+      },
+      "condition_3": {
+        "x": 928,
+        "y": 1632,
+        "name": "Check if Policy Violations Exist"
+      },
+      "takeaction_1": {
+        "x": 128,
+        "y": 1472,
+        "name": "Take Action"
+      },
+      "takeaction_2": {
+        "x": 768,
+        "y": 1040,
+        "name": "Take Action"
+      },
+      "takeaction_7": {
+        "x": 1056,
+        "y": 2048,
+        "name": "Take Action"
+      },
+      "agentregistry_0": {
+        "x": 448,
+        "y": 816,
+        "name": "The Telegraph Test Agent"
+      },
+      "createdecision_1": {
+        "x": 768,
+        "y": 816,
+        "name": "Create Decision"
+      },
+      "createdecision_5": {
+        "x": 128,
+        "y": 1296,
+        "name": "Create Decision"
+      },
+      "createdecision_8": {
+        "x": 1056,
+        "y": 1872,
+        "name": "Create Decision"
+      },
+      "checkcontentbank_0": {
+        "x": 608,
+        "y": 336,
+        "name": "Check Content Bank"
+      },
+      "placeholder_90ea7a26-319d-4750-b449-2e5fb776b88d": {
+        "x": 416,
+        "y": 336,
+        "name": "placeholder_90ea7a26-319d-4750-b449-2e5fb776b88d"
+      },
+      "takeaction_5-99db03e3-f1dd-4db0-8e71-151c590384ba": {
+        "x": 432,
+        "y": 1728,
+        "name": ""
+      },
+      "takeaction_6-d931199e-7a93-4383-a70e-328af1187bd3": {
+        "x": 608,
+        "y": 2144,
+        "name": ""
+      },
+      "createdecision_6-acac585c-d5e6-444c-a057-11b35a2aa31a": {
+        "x": 448,
+        "y": 1552,
+        "name": ""
+      },
+      "createdecision_7-e142a25a-37a7-40bf-8573-d6d4d04f09b7": {
+        "x": 624,
+        "y": 1952,
+        "name": ""
+      }
+    },
+    "edges": {
+      "0-placeholder_0-e0f3bd70-7c40-401f-812f-2be8ebb988b3": {
+        "name": "content"
+      },
+      "edge-0-createdecision_0": {
+        "name": "other"
+      },
+      "condition_0-placeholder_968-3948e507-6167-4a03-92fa-d5cd8fa72907": {
+        "name": "Content bank has matches"
+      },
+      "edge-condition_0-agentregistry_0": {
+        "name": "Else"
+      },
+      "edge-condition_1-createdecision_5": {
+        "name": "Contains violating or sensitive policy predictions"
+      },
+      "condition_1-placeholder_1-654b6208-d9bc-4bc8-9a78-3c1c0406b822": {
+        "name": "Else"
+      },
+      "edge-condition_2-createdecision_5": {
+        "name": "Sensitive or violating policy detected"
+      },
+      "condition_2-placeholder_1-6ed5313b-48e3-44d8-9f59-a81297fe2719": {
+        "name": "Else"
+      },
+      "condition_3-placeholder_91-d356cdc9-f100-4a6f-a0ab-12312b71efa2": {
+        "name": "Contains any violating policy in low predictions"
+      },
+      "condition_3-placeholder_92-d9049825-b7c5-4e1f-87f7-e80d3030f748": {
+        "name": "Else"
+      }
+    }
+  },
+  "blocks": {},
+  "references": {
+    "policies": {
+      "21305e93-d669-416a-a35e-66e5e95f32b3": "Use of Offensive Terms",
+      "8c4146a8-5029-44ed-b5b7-a95b6f344485": "Non-Violating (Viafoura)"
+    },
+    "actions": {
+      "reject_content": "Reject Content",
+      "approve-content": "Approve Content",
+      "send-to-console": "Send to Console"
+    },
+    "queues": {},
+    "tags": {},
+    "classifierGroups": {},
+    "contentBanks": {
+      "telegraph_banned_word_list": "Telegraph Banned Word List"
+    },
+    "entitySchemas": {
+      "content": "Content"
+    },
+    "pointAssignments": {}
+  }
+}
