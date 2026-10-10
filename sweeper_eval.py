@@ -336,7 +336,8 @@ def run_pack(text_paths, meta_paths, thread_paths, client, outdir, reviewers, si
         for rv in coders:
             st = staged_pool.head(sizes["staged"]); staged_pool = staged_pool.drop(st.index)
             st = st.copy(); st["thread_prior_json"] = [_prior_json(thr, t, c) for t, c in zip(st["thread_uuid"], st["created_ts"])]
-            write(f"staged_{rv}", st, "staged", ["thread_prior_json"])
+            # stage 2 reveals the parent, so the staged file always carries it
+            write(f"staged_{rv}", st, "staged", ([] if include_parent else ["parent_text"]) + ["thread_prior_json"])
         # thread walk: whole threads, weighted to the busiest sampled threads
         if len(thr):
             busiest = thr.groupby("thread_uuid").size().sort_values(ascending=False).index.tolist()
@@ -515,6 +516,184 @@ class App(tk.Tk):
         ttk.Label(f, text="Unique/staged/thread sets go to reviewers other than Leigh (plan: Dave and JP). Same seed + same files = same blind ids.", style="Hint.TLabel").pack(anchor="w", pady=(6, 0))
         btns = ttk.Frame(t); btns.pack(fill="x", pady=(14, 0))
         self.pack_btn = ttk.Button(btns, text="Build assignment", style="Primary.TButton", command=self._pack); self.pack_btn.pack(side="left")
+
+    def _build_pull(self):
+        t = self.tab_pull
+        self.manifest_var = tk.StringVar(value=self.cfg.get("last_manifest", ""))
+        self._files_row(t, "1. Manifest", self.manifest_var, "Frozen sample manifest CSV with columns content_uuid, stratum.", multi=False)
+
+        f = ttk.LabelFrame(t, text="2. Client and group", padding=10); f.pack(fill="x", pady=(0, 10))
+        row = ttk.Frame(f); row.pack(fill="x")
+        ttk.Label(row, text="Client:").pack(side="left")
+        self.client_var = tk.StringVar(value=self.cfg.get("last_client", DEFAULT_CLIENTS[0]))
+        self.client_cb = ttk.Combobox(row, textvariable=self.client_var, width=34, values=self.cfg.get("clients", DEFAULT_CLIENTS))
+        self.client_cb.pack(side="left", padx=(4, 8))
+        self.clients_btn = ttk.Button(row, text="Refresh list from Snowflake", command=self._refresh_clients)
+        self.clients_btn.pack(side="left")
+        row2 = ttk.Frame(f); row2.pack(fill="x", pady=(8, 0))
+        ttk.Label(row2, text="Group:").pack(side="left")
+        self.group_var = tk.StringVar(value=self.cfg.get("last_group", "A"))
+        for g in GROUPS:
+            ttk.Radiobutton(row2, text=f"{g} — {', '.join(sorted(GROUPS[g]))} ({GROUP_DESC.get(g, '')})", value=g,
+                            variable=self.group_var).pack(side="left", padx=(6, 14))
+
+        f = ttk.LabelFrame(t, text="3. Creation window", padding=10); f.pack(fill="x", pady=(0, 10))
+        row = ttk.Frame(f); row.pack(fill="x")
+        ttk.Label(row, text="Start (YYYY-MM-DD):").pack(side="left")
+        self.start_var = tk.StringVar(value=self.cfg.get("last_start", ""))
+        ttk.Entry(row, textvariable=self.start_var, width=12).pack(side="left", padx=(4, 16))
+        ttk.Label(row, text="End (inclusive):").pack(side="left")
+        self.end_var = tk.StringVar(value=self.cfg.get("last_end", ""))
+        ttk.Entry(row, textvariable=self.end_var, width=12).pack(side="left", padx=(4, 16))
+        ttk.Label(row, text="Parent/thread lookback (days):").pack(side="left")
+        self.lookback_var = tk.StringVar(value=str(self.cfg.get("lookback", 90)))
+        ttk.Entry(row, textvariable=self.lookback_var, width=5).pack(side="left", padx=4)
+
+        self.out_var = tk.StringVar(value=self.cfg.get("outdir", str(Path.home() / "Desktop")))
+        f = ttk.LabelFrame(t, text="4. Output folder (also used by Assign)", padding=10); f.pack(fill="x", pady=(0, 10))
+        ttk.Entry(f, textvariable=self.out_var, width=90).pack(side="left", fill="x", expand=True)
+        def pick_out():
+            p = filedialog.askdirectory(initialdir=self.out_var.get() or str(Path.home()))
+            if p: self.out_var.set(p)
+        ttk.Button(f, text="Choose…", command=pick_out).pack(side="left", padx=8)
+
+        btns = ttk.Frame(t); btns.pack(fill="x", pady=(14, 0))
+        self.run_btn = ttk.Button(btns, text="Run", style="Primary.TButton", command=self._run); self.run_btn.pack(side="left")
+        ttk.Button(btns, text="Open output folder", command=self._open_out).pack(side="left", padx=8)
+
+    # ---- credentials
+    def _refresh_conn_label(self):
+        if self.cfg.get("account") and self.cfg.get("user"):
+            extra = " · ".join(x for x in (self.cfg.get("warehouse"), self.cfg.get("role")) if x)
+            self.conn_lbl.configure(text=f"{self.cfg['user']} @ {self.cfg['account']}" + (f"  ({extra})" if extra else "") + "  — SSO")
+        else:
+            self.conn_lbl.configure(text="not configured — click Credentials…")
+
+    def _save_cfg(self):
+        try:
+            CFG_PATH.write_text(json.dumps(self.cfg, indent=2))
+        except OSError as e:
+            self._log(f"Could not save settings to {CFG_PATH}: {e}", "err")
+
+    def _creds(self):
+        d = tk.Toplevel(self); d.title("Snowflake credentials"); d.configure(bg=DARK_BG); d.transient(self); d.grab_set()
+        fr = ttk.Frame(d, padding=16); fr.pack(fill="both", expand=True)
+        fields = (("account", "Account identifier (e.g. abc12345.us-east-1 or org-account)"), ("user", "Snowflake user (your SSO email)"),
+                  ("warehouse", "Warehouse (optional)"), ("role", "Role (optional)"))
+        vars_ = {}
+        for r, (key, lbl) in enumerate(fields):
+            ttk.Label(fr, text=lbl).grid(row=r, column=0, sticky="w", pady=4)
+            vars_[key] = tk.StringVar(value=self.cfg.get(key, ""))
+            ttk.Entry(fr, textvariable=vars_[key], width=40).grid(row=r, column=1, padx=(10, 0), pady=4)
+        ttk.Label(fr, text="Login is browser SSO (externalbrowser). No password is asked for or stored.", style="Hint.TLabel").grid(
+            row=len(fields), column=0, columnspan=2, sticky="w", pady=(8, 0))
+        def save():
+            vals = {k: v.get().strip() for k, v in vars_.items()}
+            if not vals["account"] or not vals["user"]:
+                messagebox.showerror("Sweeper Eval", "Account and user are required.", parent=d); return
+            self.cfg.update(vals); self._save_cfg(); self._refresh_conn_label(); d.destroy()
+        b = ttk.Frame(fr); b.grid(row=len(fields) + 1, column=0, columnspan=2, sticky="e", pady=(14, 0))
+        ttk.Button(b, text="Cancel", command=d.destroy).pack(side="right")
+        ttk.Button(b, text="Save", style="Primary.TButton", command=save).pack(side="right", padx=6)
+
+    def _need_creds(self):
+        if self.cfg.get("account") and self.cfg.get("user"):
+            return False
+        messagebox.showerror("Sweeper Eval", "Set Snowflake credentials first (Credentials…).")
+        return True
+
+    def _refresh_clients(self):
+        if self._need_creds(): return
+        self._log("Listing clients active in the last 30 days (your browser will open for SSO)…", "dim")
+        self._set_running(True)
+        def work():
+            try:
+                names = list_clients(self.cfg)
+                self.q.put(("clients", names))
+            except Exception as e:
+                self.q.put(("log", f"Error: {e}", "err"))
+            finally:
+                self.q.put(("done", None))
+        threading.Thread(target=work, daemon=True).start()
+
+    # ---- pull
+    def _run(self):
+        if self._need_creds(): return
+        manifest, client, group = self.manifest_var.get().strip(), self.client_var.get().strip(), self.group_var.get()
+        start, end, outdir = self.start_var.get().strip(), self.end_var.get().strip(), self.out_var.get().strip()
+        if not manifest or not Path(manifest).is_file():
+            messagebox.showerror("Sweeper Eval", "Choose the manifest CSV."); return
+        if not client:
+            messagebox.showerror("Sweeper Eval", "Choose a client."); return
+        if "'" in client:
+            messagebox.showerror("Sweeper Eval", "Client name can't contain a quote."); return
+        try:
+            d0, d1 = date.fromisoformat(start), date.fromisoformat(end)
+            lookback = int(self.lookback_var.get())
+        except ValueError:
+            messagebox.showerror("Sweeper Eval", "Window dates must be YYYY-MM-DD and lookback an integer."); return
+        if d1 < d0:
+            messagebox.showerror("Sweeper Eval", "Window end is before start."); return
+        if not outdir or not Path(outdir).is_dir():
+            messagebox.showerror("Sweeper Eval", "Choose an existing output folder."); return
+        self.cfg.update(last_manifest=manifest, last_client=client, last_group=group, last_start=start, last_end=end,
+                        lookback=lookback, outdir=outdir)
+        self._save_cfg()
+        job = dict(cfg=self.cfg, client=client, group=group, manifest=manifest, start=start, end=end, lookback=lookback, outdir=outdir)
+        self._log(f"— Pull: {client}, Group {group}, {start} → {end} —", "dim")
+        self.stop_flag.clear()
+
+        def pull(job, log):
+            try:
+                tag, files = run_pull(job, log, self.stop_flag)
+            except Stop:
+                log("Stopped.", ERR); return []
+            log(f"Done — {tag}.", OK)
+            return files
+        self._bg(pull, job)
+
+    def _stop(self):
+        self.stop_flag.set()
+        self._log("Stopping after the current query…", "dim")
+
+    def _open_out(self):
+        p = self.out_var.get()
+        if not p or not Path(p).is_dir(): return
+        if sys.platform == "darwin": subprocess.Popen(["open", p])
+        elif os.name == "nt": os.startfile(p)
+        else: subprocess.Popen(["xdg-open", p])
+
+    # ---- plumbing
+    def _log(self, msg, tag=None):
+        self.log_box.insert("end", msg + "\n", (tag,) if tag else ())
+        self.log_box.see("end")
+
+    def _set_running(self, on):
+        st = "disabled" if on else "normal"
+        for b in (self.run_btn, self.pack_btn, self.clients_btn):
+            b.configure(state=st)
+        self.stop_btn.configure(state="normal" if on else "disabled")
+        self.status.configure(text="Working…" if on else "Ready.")
+
+    def _drain(self):
+        try:
+            while True:
+                kind, *rest = self.q.get_nowait()
+                if kind == "log":
+                    self._log(rest[0], rest[1])
+                elif kind == "files":
+                    self.last_files = rest[0] or []
+                    if self.last_files:
+                        self._log(f"{len(self.last_files)} file(s) in {Path(self.last_files[0]).parent}", "ok")
+                elif kind == "clients":
+                    names = rest[0]
+                    self.client_cb.configure(values=names); self.cfg["clients"] = names; self._save_cfg()
+                    self._log(f"{len(names)} clients loaded.", "ok")
+                elif kind == "done":
+                    self._set_running(False)
+        except queue.Empty:
+            pass
+        self.after(100, self._drain)
 
     def _bg(self, fn, *args):
         """Run fn(*args, log) on a thread; fn returns a list of written files."""
